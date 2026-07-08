@@ -1,0 +1,384 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+ 
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum MediaType {
+  image
+  video
+}
+
+enum GalleryCategory {
+  Academics
+  Sports
+  Events
+  Trips
+  Laboratories
+  General
+}
+
+enum ApplicationStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+enum AlumniStatus {
+  Pending
+  Approved
+}
+
+enum MessageStatus {
+  New
+  Read
+  Replied
+}
+
+enum NotificationStatus {
+  Pending
+  Sent
+  Failed
+}
+
+model Admin {
+  id            BigInt        @id @default(autoincrement())
+  fullName      String        @map("full_name") @db.VarChar(150)
+  email         String        @unique @db.VarChar(150)
+  passwordHash  String        @map("password_hash") @db.VarChar(255)
+  role          String        @default("Staff") @db.VarChar(50)
+  profilePhoto  String?       @map("profile_photo") @db.Text
+  lastLogin     DateTime?     @map("last_login") @db.Timestamptz
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  
+  galleryItems  Gallery[]
+  newsArticles  News[]
+  activityLogs  ActivityLog[]
+
+  @@map("admins")
+}
+
+model Homepage {
+  id              BigInt   @id @default(autoincrement())
+  heroTitle       String   @map("hero_title") @db.VarChar(255)
+  heroSubtitle    String?  @map("hero_subtitle") @db.VarChar(255)
+  heroDescription String?  @map("hero_description") @db.Text
+  heroImage       String?  @map("hero_image") @db.Text
+  welcomeMessage  String?  @map("welcome_message") @db.Text
+  featuredVideo   String?  @map("featured_video") @db.Text
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("homepage")
+}
+
+model AboutSchool {
+  id               BigInt   @id @default(autoincrement())
+  history          String?  @db.Text
+  vision           String?  @db.Text
+  mission          String?  @db.Text
+  principalMessage String?  @map("principal_message") @db.Text
+  principalName    String?  @map("principal_name") @db.VarChar(150)
+  principalPhoto   String?  @map("principal_photo") @db.Text
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("about_school")
+}
+
+model Department {
+  id                BigInt   @id @default(autoincrement())
+  name              String   @db.VarChar(150)
+  description       String?  @db.Text
+  image             String?  @db.Text
+  headOfDepartment  String?  @map("head_of_department") @db.VarChar(150)
+  displayOrder      Int      @default(0) @map("display_order")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("departments")
+}
+
+model SchoolHouse {
+  id               BigInt   @id @default(autoincrement())
+  houseName        String   @map("house_name") @db.VarChar(100)
+  houseColor       String?  @map("house_color") @db.VarChar(50)
+  houseDescription String?  @map("house_description") @db.Text
+  housePatron      String?  @map("house_patron") @db.VarChar(150)
+  houseLogo        String?  @map("house_logo") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("school_houses")
+}
+
+model Gallery {
+  id          BigInt          @id @default(autoincrement())
+  title       String          @db.VarChar(255)
+  description String?         @db.Text
+  mediaType   MediaType       @map("media_type")
+  fileUrl     String          @map("file_url") @db.Text
+  category    GalleryCategory @default(General)
+  uploadedBy  BigInt?         @map("uploaded_by")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  admin       Admin?          @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@map("gallery")
+}
+
+model AdmissionRequirement {
+  id          BigInt   @id @default(autoincrement())
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("admission_requirements")
+}
+
+model AdmissionApplication {
+  id                BigInt            @id @default(autoincrement())
+  applicationNumber String            @unique @map("application_number") @db.VarChar(100)
+  firstName         String            @map("first_name") @db.VarChar(100)
+  lastName          String            @map("last_name") @db.VarChar(100)
+  gender            String            @db.VarChar(20)
+  dateOfBirth       DateTime          @map("date_of_birth") @db.Date
+  kcpeIndex         String?           @map("kcpe_index") @db.VarChar(50)
+  kcpeMarks         Int?              @map("kcpe_marks")
+  parentName        String            @map("parent_name") @db.VarChar(150)
+  parentPhone       String            @map("parent_phone") @db.VarChar(50)
+  parentEmail       String?           @map("parent_email") @db.VarChar(150)
+  address           String?           @db.Text
+  county            String?           @db.VarChar(100)
+  formerSchool      String?           @map("former_school") @db.VarChar(255)
+  documents         Json?             @db.JsonB
+  status            ApplicationStatus @default(Pending)
+  remarks           String?           @db.Text
+  submittedAt       DateTime          @default(now()) @map("submitted_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("admission_applications")
+}
+
+model AdmissionForm {
+  id         BigInt   @id @default(autoincrement())
+  title      String   @db.VarChar(255)
+  fileUrl    String   @map("file_url") @db.Text
+  uploadedAt DateTime @default(now()) @map("uploaded_at") @db.Timestamptz
+
+  @@map("admission_forms")
+}
+
+model Alumni {
+  id                BigInt       @id @default(autoincrement())
+  fullName          String       @map("full_name") @db.VarChar(150)
+  admissionYear     Int          @map("admission_year")
+  graduationYear    Int          @map("graduation_year")
+  currentProfession String?      @map("current_profession") @db.VarChar(150)
+  organization      String?      @db.VarChar(150)
+  email             String       @db.VarChar(150)
+  phone             String?      @db.VarChar(50)
+  photo             String?      @db.Text
+  biography         String?      @db.Text
+  status            AlumniStatus @default(Pending)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("alumni")
+}
+
+model Club {
+  id          BigInt   @id @default(autoincrement())
+  clubName    String   @map("club_name") @db.VarChar(150)
+  description String?  @db.Text
+  patron      String?  @db.VarChar(150)
+  meetingDay  String?  @map("meeting_day") @db.VarChar(50)
+  image       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("clubs")
+}
+
+model Sport {
+  id          BigInt   @id @default(autoincrement())
+  sportName   String   @map("sport_name") @db.VarChar(150)
+  description String?  @db.Text
+  coach       String?  @db.VarChar(150)
+  image       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("sports")
+}
+
+model StudentLeader {
+  id           BigInt   @id @default(autoincrement())
+  name         String   @db.VarChar(150)
+  position     String   @db.VarChar(150)
+  photo        String?  @db.Text
+  message      String?  @db.Text
+  academicYear String   @map("academic_year") @db.VarChar(50)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("student_leaders")
+}
+
+model Achievement {
+  id          BigInt    @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  description String?   @db.Text
+  awardDate   DateTime? @map("award_date") @db.Date
+  image       String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("achievements")
+}
+
+model CommunityOutreach {
+  id           BigInt    @id @default(autoincrement())
+  title        String    @db.VarChar(255)
+  description  String?   @db.Text
+  image        String?   @db.Text
+  activityDate DateTime? @map("activity_date") @db.Date
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("community_outreach")
+}
+
+model News {
+  id          BigInt   @id @default(autoincrement())
+  title       String   @db.VarChar(255)
+  slug        String   @unique @db.VarChar(255)
+  summary     String?  @db.Text
+  content     String?  @db.Text
+  coverImage  String?  @map("cover_image") @db.Text
+  publishedBy BigInt?  @map("published_by")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  admin       Admin?   @relation(fields: [publishedBy], references: [id], onDelete: SetNull)
+
+  @@map("news")
+}
+
+model Announcement {
+  id        BigInt    @id @default(autoincrement())
+  title     String    @db.VarChar(255)
+  content   String    @db.Text
+  priority  String    @default("Normal") @db.VarChar(50)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("announcements")
+}
+
+model Event {
+  id          BigInt    @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  description String?   @db.Text
+  venue       String?   @db.VarChar(255)
+  eventDate   DateTime  @map("event_date") @db.Date
+  startTime   DateTime? @map("start_time") @db.Time()
+  endTime     DateTime? @map("end_time") @db.Time()
+  poster      String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("events")
+}
+
+model Newsletter {
+  id          BigInt   @id @default(autoincrement())
+  title       String   @db.VarChar(255)
+  fileUrl     String   @map("file_url") @db.Text
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz
+
+  @@map("newsletters")
+}
+
+model SchoolMagazine {
+  id          BigInt   @id @default(autoincrement())
+  edition     String   @db.VarChar(100)
+  title       String   @db.VarChar(255)
+  fileUrl     String   @map("file_url") @db.Text
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz
+
+  @@map("school_magazines")
+}
+
+model ContactMessage {
+  id          BigInt        @id @default(autoincrement())
+  name        String        @db.VarChar(150)
+  email       String        @db.VarChar(150)
+  phone       String?       @db.VarChar(50)
+  subject     String?       @db.VarChar(255)
+  message     String        @db.Text
+  status      MessageStatus @default(New)
+  submittedAt DateTime      @default(now()) @map("submitted_at") @db.Timestamptz
+
+  @@map("contact_messages")
+}
+
+model Suggestion {
+  id          BigInt   @id @default(autoincrement())
+  name        String?  @default("Anonymous") @db.VarChar(150)
+  email       String?  @db.VarChar(150)
+  suggestion  String   @db.Text
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz
+
+  @@map("suggestions")
+}
+
+model EmergencyContact {
+  id            BigInt   @id @default(autoincrement())
+  department    String   @db.VarChar(150)
+  contactPerson String?  @map("contact_person") @db.VarChar(150)
+  phone         String   @db.VarChar(50)
+  email         String?  @db.VarChar(150)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("emergency_contacts")
+}
+
+model FooterSetting {
+  id               BigInt   @id @default(autoincrement())
+  schoolAddress    String?  @map("school_address") @db.Text
+  phone            String?  @db.VarChar(50)
+  email            String?  @db.VarChar(150)
+  googleMapsEmbed  String?  @map("google_maps_embed") @db.Text
+  facebook         String?  @db.Text
+  instagram        String?  @db.Text
+  twitter          String?  @db.Text
+  youtube          String?  @db.Text
+  privacyPolicy    String?  @map("privacy_policy") @db.Text
+  termsOfUse       String?  @map("terms_of_use") @db.Text
+  copyright        String?  @db.VarChar(255)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("footer_settings")
+}
+
+model EmailNotification {
+  id             BigInt             @id @default(autoincrement())
+  recipientEmail String             @map("recipient_email") @db.VarChar(150)
+  subject        String             @db.VarChar(255)
+  body           String             @db.Text
+  status         NotificationStatus @default(Pending)
+  sentAt         DateTime?          @map("sent_at") @db.Timestamptz
+
+  @@map("email_notifications")
+}
+
+model ActivityLog {
+  id        BigInt   @id @default(autoincrement())
+  adminId   BigInt?  @map("admin_id")
+  action    String   @db.Text
+  module    String   @db.VarChar(100)
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@map("activity_logs")
+}

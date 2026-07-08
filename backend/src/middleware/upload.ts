@@ -1,0 +1,1 @@
+export { upload as uploadMiddleware } from '../config/multer';
